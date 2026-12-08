@@ -53,6 +53,15 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+      # 코드가 바뀐 배포만 검색엔진(Bing·Naver 등)에 알린다 — 매일 cron 재배포는 같은 URL이라 보내지 않는다.
+      # 키 파일 public/<KEY>.txt (비밀값 아님, joon-dev-web과 같은 키). 실패해도 배포는 성공으로 둔다
+      - name: IndexNow
+        if: github.event_name == 'push'
+        continue-on-error: true
+        run: |
+          curl -sS -o /dev/null -w 'IndexNow HTTP %{http_code}\n' -X POST https://api.indexnow.org/indexnow \
+            -H 'Content-Type: application/json; charset=utf-8' \
+            -d '{"host":"pulse.joon.is-a.dev","key":"2f0a8639f00d1e5fb6cbdc2f39e7f566","keyLocation":"https://pulse.joon.is-a.dev/2f0a8639f00d1e5fb6cbdc2f39e7f566.txt","urlList":["https://pulse.joon.is-a.dev/"]}'
   # 배포는 했지만 동물 데이터가 3일 넘게 새로 만들어지지 않았으면 실패로 표시해 메일이 오게 한다
   health:
     if: github.event_name != 'pull_request'
